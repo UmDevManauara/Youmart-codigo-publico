@@ -1,0 +1,19 @@
+{
+  "name": "youmart",
+  "version": "1.0.0",
+  "description": "Servidor local YouMart com teste de conexão Supabase",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+     "@supabase/supabase-js": "^2.45.0",
+    "data-uri-to-buffer": "^6.0.2",
+    "express": "^5.1.0",
+    "node-fetch": "^3.3.2"
+  },
+  "devDependencies": {
+    "open": "^10.2.0"
+  },
+  "scripts": {
+    "start": "node server.js"
+  }
+}

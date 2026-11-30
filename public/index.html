@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Verificando login...</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <script type="module">
+      // ==========================================
+      // 🔧 Configuração Firebase
+      // ==========================================
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+      import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyDaShqUiQ358PihUCtPXaoCQho-jvcZHmA",
+        authDomain: "youmartwebapp.firebaseapp.com",
+        projectId: "youmartwebapp",
+        storageBucket: "youmartwebapp.firebasestorage.app",
+        messagingSenderId: "325363758571",
+        appId: "1:325363758571:web:f03fa9ef7cc92d41ad95ae",
+      };
+
+      // ==========================================
+      // 🚀 Inicializa Firebase
+      // ==========================================
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+
+      // ==========================================
+      // 👀 Verifica se há sessão ativa
+      // ==========================================
+      onAuthStateChanged(auth, (user) => {
+        if (user) {
+          console.log("✅ Usuário autenticado:", user.email);
+          // Redireciona para dashboard se estiver logado
+          window.location.href = "dashboard.html";
+        } else {
+          console.log("❌ Nenhum usuário logado — indo para login...");
+          // Redireciona para login se não houver sessão
+          window.location.href = "login.html";
+        }
+      });
+    </script>
+
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        background-color: #f7f7f7;
+      }
+      h3 {
+        color: #8f19a4;
+        font-weight: normal;
+      }
+      .spinner {
+        margin-top: 15px;
+        width: 35px;
+        height: 35px;
+        border: 4px solid #ccc;
+        border-top-color: #8f19a4;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <h3>Verificando login...</h3>
+    <div class="spinner"></div>
+  </body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Login - YouMart Cobrança</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        background-color: #f7f7f7;
+      }
+      input {
+        margin: 6px;
+        padding: 10px;
+        width: 220px;
+      }
+      button {
+        padding: 10px 20px;
+        background-color: #8f19a4;
+        border: none;
+        color: white;
+        border-radius: 6px;
+        cursor: pointer;
+        margin-top: 8px;
+      }
+      button:hover {
+        background-color: #6e1182;
+      }
+      #message-box {
+        color: red;
+        margin-top: 10px;
+      }
+      .link-cadastro {
+        margin-top: 12px;
+        color: #8f19a4;
+        cursor: pointer;
+        text-decoration: underline;
+        font-size: 14px;
+      }
+      .link-cadastro:hover {
+        color: #6e1182;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h2>Login YouMart</h2>
+    <form id="login-form">
+      <input type="email" id="email" placeholder="E-mail" required />
+      <input type="password" id="password" placeholder="Senha" required />
+      <button type="submit">Entrar</button>
+    </form>
+
+    <!-- 🔹 Novo link para cadastro -->
+    <div class="link-cadastro" id="btnCadastro">
+      Ainda não tem conta? Cadastre-se aqui
+    </div>
+
+    <div id="message-box"></div>
+
+    <script type="module">
+      import { signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+      import { auth } from "./authGuard.js";
+      import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+      const form = document.getElementById("login-form");
+      const messageBox = document.getElementById("message-box");
+      const btnCadastro = document.getElementById("btnCadastro");
+
+      // 🔗 Redireciona para a página de cadastro
+      btnCadastro.addEventListener("click", () => {
+        window.location.href = "/cadastro.html";
+      });
+
+      // ✅ Se o usuário já estiver logado, redireciona direto
+      onAuthStateChanged(auth, (user) => {
+        if (user) window.location.href = "/dashboard.html";
+      });
+
+      // 🧠 Função principal de login
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        messageBox.textContent = "Autenticando...";
+
+        const email = form.email.value.trim();
+        const password = form.password.value.trim();
+
+        try {
+          const { user } = await signInWithEmailAndPassword(auth, email, password);
+          const token = await user.getIdToken();
+
+          const res = await fetch("/api/login", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+          });
+
+          const data = await res.json();
+
+          if (res.ok && data.ok && data.registrado_supabase) {
+            localStorage.setItem("colaborador", JSON.stringify(data.colaborador));
+            window.location.href = "/dashboard.html";
+          } else if (data.needs_registration) {
+            window.location.href = `/cadastro.html?uid=${data.firebase_uid}&email=${encodeURIComponent(
+              data.email
+            )}`;
+          } else {
+            messageBox.textContent = "⚠️ Erro inesperado. Tente novamente.";
+            console.error("Resposta inesperada:", data);
+          }
+        } catch (err) {
+          console.error("⚠️ Erro de login:", err);
+          messageBox.textContent = "⚠️ Falha no login: " + err.message;
+        }
+      });
+    </script>
+  </body>
+</html>

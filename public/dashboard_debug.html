@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Debug Dashboard - YouMart Cobrança</title>
+    <style>
+      body {
+        font-family: monospace;
+        background: #f8f9fa;
+        color: #222;
+        padding: 20px;
+      }
+      pre {
+        background: #fff;
+        padding: 15px;
+        border-radius: 8px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      }
+      .ok { color: green; }
+      .warn { color: orange; }
+      .err { color: red; }
+    </style>
+  </head>
+  <body>
+    <h2>🧩 Debug Dashboard</h2>
+    <p id="status">Iniciando verificação...</p>
+    <pre id="log"></pre>
+
+    <script type="module">
+      import { getApps, getApp, initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+      import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+      const logBox = document.getElementById("log");
+      const statusEl = document.getElementById("status");
+      const log = (msg, type = "") => {
+        console.log(msg);
+        logBox.innerHTML += `<div class="${type}">${msg}</div>`;
+      };
+
+      try {
+        log("🔧 Iniciando Firebase...");
+
+        const firebaseConfig = {
+          apiKey: "AIzaSyDaShqUiQ358PihUCtPXaoCQho-jvcZHmA",
+          authDomain: "youmartwebapp.firebaseapp.com",
+          projectId: "youmartwebapp",
+          storageBucket: "youmartwebapp.firebasestorage.app",
+          messagingSenderId: "325363758571",
+          appId: "1:325363758571:web:f03fa9ef7cc92d41ad95ae",
+        };
+
+        const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+        log(`✅ Firebase inicializado (${getApps().length} instância)`);
+
+        const auth = getAuth(app);
+
+        log("👀 Aguardando onAuthStateChanged...");
+        onAuthStateChanged(auth, async (user) => {
+          if (!user) {
+            log("❌ Nenhum usuário logado — redirecionando para login.html", "err");
+            statusEl.textContent = "Usuário não logado";
+            setTimeout(() => (window.location.href = "/login.html"), 2500);
+            return;
+          }
+
+          log(`✅ Usuário autenticado: ${user.email}`);
+          statusEl.textContent = "Usuário autenticado";
+
+          try {
+            const token = await user.getIdToken();
+            log(`🔑 Token JWT recebido (primeiros 20 chars): ${token.substring(0, 20)}...`);
+
+            // Testa comunicação com o backend
+            log("🌐 Chamando /api/login para testar backend...");
+            const res = await fetch("/api/login", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+            });
+
+            const data = await res.json();
+            log(`📥 Resposta da API: ${JSON.stringify(data, null, 2)}`);
+
+            if (data.ok && data.registrado_supabase) {
+              log("✅ Colaborador encontrado no Supabase.");
+              localStorage.setItem("colaborador", JSON.stringify(data.colaborador));
+            } else if (data.needs_registration) {
+              log("⚠️ Usuário precisa se cadastrar — redirecionando para cadastro.html");
+              setTimeout(() => (window.location.href = `/cadastro.html?uid=${data.firebase_uid}`), 2500);
+              return;
+            } else {
+              log("❌ Erro inesperado na resposta da API", "err");
+            }
+
+            // Tenta ler colaborador do localStorage
+            const colab = JSON.parse(localStorage.getItem("colaborador") || "null");
+            if (colab) {
+              log(`💾 Dados locais encontrados:\n${JSON.stringify(colab, null, 2)}`, "ok");
+            } else {
+              log("⚠️ Nenhum colaborador salvo no localStorage", "warn");
+            }
+          } catch (err) {
+            log(`🔥 Erro durante o processo: ${err.message}`, "err");
+          }
+        });
+      } catch (err) {
+        log(`💥 Erro fatal: ${err.message}`, "err");
+      }
+    </script>
+  </body>
+</html>

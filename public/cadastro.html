@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Cadastro de Colaborador - YouMart Cobrança</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        background-color: #f7f7f7;
+        padding: 20px;
+      }
+
+      form {
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        padding: 30px;
+        border-radius: 10px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      }
+
+      input,
+      select {
+        margin: 6px 0;
+        padding: 10px;
+        width: 260px;
+      }
+
+      button {
+        padding: 10px 20px;
+        background-color: #8f19a4;
+        border: none;
+        color: white;
+        border-radius: 6px;
+        cursor: pointer;
+        margin-top: 10px;
+      }
+
+      button:hover {
+        background-color: #6e1182;
+      }
+
+      #msg {
+        margin-top: 10px;
+        color: red;
+        font-size: 14px;
+      }
+
+      .voltar-login {
+        margin-top: 15px;
+        color: #8f19a4;
+        text-decoration: underline;
+        cursor: pointer;
+        font-size: 14px;
+      }
+
+      .voltar-login:hover {
+        color: #6e1182;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h2>Primeiro Acesso - Complete seu Cadastro</h2>
+
+    <form id="cadastro-form">
+      <input type="text" id="nome_completo" placeholder="Nome completo" required />
+      <input type="text" id="cpf" placeholder="CPF" />
+      <input type="text" id="telefone" placeholder="Telefone" />
+      <input type="text" id="funcao" placeholder="Função (ex: Cobrança, Monitor...)" />
+      <label for="nivel">Nível de Acesso:</label>
+      <select id="nivel">
+        <option value="1">1 - Básico</option>
+        <option value="2">2 - Suporte</option>
+        <option value="3">3 - Gestor</option>
+        <option value="4">4 - Admin</option>
+      </select>
+
+      <button type="submit">Salvar Cadastro</button>
+    </form>
+
+    <!-- 🔹 Mensagem e botão de retorno -->
+    <div id="msg"></div>
+    <div class="voltar-login" id="voltarLogin">← Voltar ao login</div>
+
+    <script type="module">
+      import { auth } from "./authGuard.js";
+      import {
+        createUserWithEmailAndPassword,
+        signInWithEmailAndPassword,
+      } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+      const form = document.getElementById("cadastro-form");
+      const msg = document.getElementById("msg");
+      const voltarLogin = document.getElementById("voltarLogin");
+
+      voltarLogin.addEventListener("click", () => {
+        window.location.href = "login.html";
+      });
+
+      // 🚀 Cadastro de novo usuário
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        msg.style.color = "black";
+        msg.textContent = "Salvando cadastro...";
+
+        try {
+          const nome = document.getElementById("nome_completo").value.trim();
+          const cpf = document.getElementById("cpf").value.trim();
+          const telefone = document.getElementById("telefone").value.trim();
+          const funcao = document.getElementById("funcao").value.trim();
+          const nivel = parseInt(document.getElementById("nivel").value);
+
+          // Pede e-mail e senha para o Firebase (popup simples)
+          const email = prompt("Digite seu e-mail para cadastro:");
+          const senha = prompt("Crie uma senha (mínimo 6 caracteres):");
+
+          if (!email || !senha) {
+            msg.style.color = "red";
+            msg.textContent = "⚠️ E-mail e senha são obrigatórios.";
+            return;
+          }
+
+          // Cria o usuário no Firebase
+          const { user } = await createUserWithEmailAndPassword(
+            auth,
+            email,
+            senha
+          );
+
+          const token = await user.getIdToken();
+
+          // Envia os dados para o backend
+          const payload = { nome_completo: nome, cpf, telefone, funcao, nivel };
+          const res = await fetch("/api/register", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify(payload),
+          });
+
+          const data = await res.json();
+
+          if (res.ok && data.ok) {
+            msg.style.color = "green";
+            msg.textContent =
+              "✅ Cadastro concluído! Redirecionando para o painel...";
+            setTimeout(() => (window.location.href = "/dashboard.html"), 1500);
+          } else {
+            msg.style.color = "red";
+            msg.textContent =
+              "⚠️ Erro ao salvar: " + (data.error || "Tente novamente.");
+          }
+        } catch (err) {
+          console.error("Erro ao cadastrar:", err);
+          msg.style.color = "red";
+          msg.textContent =
+            "⚠️ Falha ao criar conta: " + (err.message || "Erro desconhecido.");
+        }
+      });
+    </script>
+  </body>
+</html>
